@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flyte v2 Playground</title>
+
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/dracula.min.css">
+
+    <style>
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-tertiary: #0f3460;
+            --accent: #e94560;
+            --accent-hover: #ff6b81;
+            --text-primary: #eee;
+            --text-secondary: #aab;
+            --border: #2a2a4a;
+            --success: #2ecc71;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        header h1 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        header h1 .logo {
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 12px;
+            background: var(--border);
+            color: var(--text-secondary);
+        }
+
+        .status-badge.ready {
+            background: rgba(46, 204, 113, 0.15);
+            color: var(--success);
+        }
+
+        .status-badge.loading {
+            background: rgba(243, 156, 18, 0.15);
+            color: var(--warning);
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 220px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 16px;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .example-btn {
+            display: block;
+            width: 100%;
+            padding: 8px 12px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-primary);
+            text-align: left;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            transition: all 0.15s;
+        }
+
+        .example-btn:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border);
+        }
+
+        .example-btn.active {
+            background: var(--bg-tertiary);
+            border-color: var(--accent);
+        }
+
+        .editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .editor-toolbar .filename {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-family: 'SF Mono', 'Fira Code', monospace;
+        }
+
+        .run-btn {
+            padding: 6px 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .run-btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .run-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .CodeMirror {
+            flex: 1;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            height: auto;
+        }
+
+        .output-panel {
+            height: 250px;
+            background: #0d0d1a;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .output-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .output-header span {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .clear-btn {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .clear-btn:hover {
+            border-color: var(--text-secondary);
+        }
+
+        #output {
+            flex: 1;
+            padding: 12px 16px;
+            overflow-y: auto;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        #output .error { color: #e74c3c; }
+        #output .info { color: #3498db; }
+        #output .success { color: var(--success); }
+        #output .warning { color: var(--warning); }
+
+        .resize-handle {
+            height: 4px;
+            background: var(--border);
+            cursor: ns-resize;
+        }
+
+        .resize-handle:hover {
+            background: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>
+            <span class="logo">F</span>
+            Flyte v2 Playground
+        </h1>
+        <div class="header-controls">
+            <span id="status" class="status-badge loading">Loading Pyodide...</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <h3>Examples</h3>
+            <button class="example-btn active" onclick="loadExample('hello')">Hello Flyte</button>
+            <button class="example-btn" onclick="loadExample('polyglot')">Polyglot Hello</button>
+            <button class="example-btn" onclick="loadExample('types')">Type Annotations</button>
+            <button class="example-btn" onclick="loadExample('chain')">Task Chaining</button>
+            <button class="example-btn" onclick="loadExample('dataclass')">Dataclass I/O</button>
+            <button class="example-btn" onclick="loadExample('error')">Error Handling</button>
+        </div>
+
+        <div class="editor-panel">
+            <div class="editor-toolbar">
+                <span class="filename">workflow.py</span>
+                <button id="runBtn" class="run-btn" onclick="runCode()" disabled>
+                    <span>&#9654;</span> Run Local
+                </button>
+            </div>
+            <textarea id="editor"></textarea>
+
+            <div class="resize-handle" id="resizeHandle"></div>
+
+            <div class="output-panel" id="outputPanel">
+                <div class="output-header">
+                    <span>Output</span>
+                    <button class="clear-btn" onclick="clearOutput()">Clear</button>
+                </div>
+                <div id="output"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CodeMirror JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
+
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.27.4/full/pyodide.js"></script>
+
+    <script src="app.js"></script>
+</body>
+</html>
